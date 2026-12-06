@@ -1,6 +1,6 @@
 # Backend de TrackFlow
 
-Actualmente existe una **API FastAPI de prototipo** en `services/api/main.py`. Incluye autenticación de usuarios, gestión de perfiles y proveedores, y análisis/exportación de CSV de incidencias. No es todavía la API central de operaciones descrita en la propuesta de arquitectura.
+Actualmente existe una **API FastAPI de prototipo** en `services/trackflow-api/app/`. Incluye autenticación de usuarios, gestión de perfiles y proveedores, y análisis/exportación de CSV de incidencias. No es todavía la API central de operaciones descrita en la propuesta de arquitectura.
 
 El paquete Python compartido que utiliza el backend está en `services/trackflow/` (análisis de incidencias y comando local para cargar datos semilla). Sus imports y entry points están configurados en el `pyproject.toml` de la raíz.
 
@@ -47,7 +47,7 @@ Configura el mismo `TRACKFLOW_JWT_SECRET` en todos los procesos backend que emit
 Desde la raíz del repositorio, después de configurar `.env`:
 
 ```bash
-uv run uvicorn services.api.main:app --env-file .env --reload --host 0.0.0.0 --port 8000
+uv run uvicorn --app-dir services/trackflow-api app.main:app --env-file .env --reload --host 0.0.0.0 --port 8000
 ```
 
 - API: <http://localhost:8000>
@@ -59,7 +59,7 @@ En desarrollo, `--reload` reinicia el servidor al detectar cambios. No uses esa 
 Para ejecutar las pruebas del backend:
 
 ```bash
-uv run python -m unittest services.api.test_main services.api.test_suppliers services.api.test_users
+PYTHONPATH=services/trackflow-api uv run python -m unittest discover -s services/trackflow-api/tests/integration
 ```
 
 Carga los SKUs iniciales en la base de datos local de inventario con `uv run seed`. El helper para analizar CSV de incidencias sigue en `scripts/analyze.py` y se ejecuta desde la raíz con `uv run python scripts/analyze.py <archivo-csv>`.
@@ -87,16 +87,25 @@ npm run dev
 
 Abre <http://localhost:3000>. El servidor Next.js reenvía las solicitudes `/api/incidents/*` y `/api/suppliers/*` a `http://127.0.0.1:8000`. Si la API está en otra dirección, define `TRACKFLOW_API_INTERNAL_URL` en el entorno del proceso Next.js. El endpoint protegido requiere sesión/token; este flujo de autenticación del backoffice sigue pendiente de integración.
 
-## Diferencia con `docs/ARCHITECTURE_PROPOSAL.md`
+## Estructura del backend y `docs/ARCHITECTURE_PROPOSAL.md`
 
-La propuesta plantea una aplicación centralizada pero **modular y hexagonal**, con routers versionados (`/api/v1`), dominios de inventario/envíos/devoluciones y capas separadas de dominio, aplicación, puertos y adaptadores. La API ahora usa una fábrica `create_app` para componer servicios y dependencias, routers por módulo y un router versionado bajo `/api/v1`; las rutas antiguas se mantienen como alias compatibles. Proveedores, usuarios y análisis de incidencias ya separan rutas de servicios y adaptadores donde aplica. Los recursos de inventario, envíos y devoluciones e integraciones reales todavía no están implementados. TinyDB es persistencia local de prototipo, no la base de datos propuesta para producción.
+El código backend sigue ahora la raíz y los límites de responsabilidad de la propuesta:
 
-La propuesta es una dirección arquitectónica, no una especificación ya satisfecha ni un bloqueo para ejecutar el prototipo actual. Para alinearlo gradualmente, antes de expandir los dominios conviene:
+```text
+services/trackflow-api/
+├── app/
+│   ├── main.py
+│   ├── api/                 # dependencias compartidas y routers v1
+│   ├── domains/
+│   │   ├── suppliers/       # modelos de dominio, servicio, puerto, adaptador TinyDB
+│   │   ├── users/           # modelos de dominio, servicio, puerto, adaptador TinyDB
+│   │   └── incidents/       # servicio de análisis existente
+│   └── shared/security/     # autenticación
+└── tests/integration/
+```
 
-1. Seguir modularizando los dominios conforme se implementen; mantener la composición en `create_app()` y un solo despliegue mientras sea suficiente.
-2. Usar `/api/v1` para los nuevos contratos y retirar rutas antiguas solo con una política de migración y aviso explícitos.
-3. Extender puertos y adaptadores a los módulos futuros que necesiten persistencia o integraciones; usuarios y proveedores ya tienen contratos de repositorio y adaptadores TinyDB.
-4. Implementar los dominios prioritarios de inventario, envíos y devoluciones según el alcance acordado, con contratos HTTP y pruebas por capa.
-5. Elegir una persistencia productiva y diseñar migración, configuración, seguridad y operación antes de desplegar con datos reales.
+La API conserva una sola raíz de composición `create_app()` y rutas `/api/v1`, además de los aliases históricos. Proveedores y usuarios están separados en dominio/aplicación/puertos/adaptadores. El análisis de incidencias es una capacidad existente, no un dominio logístico de la propuesta. Inventario, envíos, devoluciones, workers e integraciones externas aún no están implementados. TinyDB sigue siendo persistencia de prototipo, no una decisión productiva.
+
+El nombre `trackflow-api` sigue literalmente la propuesta; como los guiones no son válidos en nombres de módulos Python, Uvicorn carga el paquete `app` mediante `--app-dir`. Ejecuta los comandos desde la raíz del repositorio para conservar las rutas relativas de datos. Las utilidades compartidas de `services/trackflow/` permanecen fuera del paquete de la API.
 
 No se deben afirmar como completados los routers versionados, los puertos/adaptadores, los workers, las integraciones WMS/ERP/transportistas ni los dominios de logística: aún no existen en el backend actual.

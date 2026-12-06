@@ -2,6 +2,10 @@
 
 **Última actualización:** 2026-11-19
 
+## Reorganización del backend — 2026-12-04
+
+- Reorganizado el backend FastAPI existente en `services/trackflow-api/app/` siguiendo la estructura de `docs/ARCHITECTURE_PROPOSAL.md`: routers/dependencias HTTP, capas hexagonales de usuarios y proveedores, servicio de análisis de incidencias, seguridad compartida y pruebas de integración. Se conservaron rutas versionadas, aliases legacy y comportamiento; no se añadieron dominios futuros no implementados. Validación posterior: 43 pruebas de API pasan.
+
 ## Ajuste de estructura en curso — 2026-12-04
 
 - Movido el paquete Python `src/adrianmorgd_trackflow/` a `services/trackflow/`, manteniendo ahí el análisis de incidencias y el comando seed para alinear el código backend con la estructura del monorepo.
@@ -70,7 +74,7 @@ El proyecto está en una fase inicial de definición y prototipado. El repositor
 - Iniciado el alineamiento gradual con la arquitectura hexagonal en proveedores: rutas FastAPI movidas a `supplier_router.py`, casos de uso y filtros a `SupplierService`, contrato de persistencia a `SupplierRepository` y acceso TinyDB a `TinyDBSupplierRepository`. Las seis URLs, respuestas, filtros, errores 404 y autenticación existentes se conservan.
 - Separadas las rutas de autenticación, usuarios y perfiles en `user_router.py`; `UserService` depende ahora de contratos en `user_port.py` y los adaptadores TinyDB están en `user_tinydb.py`. La autenticación resuelve el servicio desde `app.state`, evitando la importación inversa de `main.py`. Se mantienen URLs, reglas de acceso y datos existentes. Las 40 pruebas del API pasan; Pylance y `git diff --check` no reportaron errores.
 - Separado el módulo de incidencias en `incident_router.py` y `IncidentService` (`incident_service.py`); se mantienen rutas, autenticación, límites de carga, respuestas de error, métricas agregadas y descarga CSV, sin exponer datos personales.
-- Centralizada la composición en `create_app()` dentro de `services/api/main.py`, con rutas y servicios inyectables para facilitar pruebas aisladas. Añadido `v1_router.py` bajo `/api/v1` y montados los paths históricos como alias compatibles; se verifica interoperabilidad de análisis y exportación entre ambas rutas.
+- Centralizada la composición en `create_app()` (ahora `services/trackflow-api/app/main.py`), con rutas y servicios inyectables para facilitar pruebas aisladas. Añadido router bajo `/api/v1` y montados los paths históricos como alias compatibles; se verifica interoperabilidad de análisis y exportación entre ambas rutas.
 - Documentación inglesa y española actualizada con setup, variables de entorno, rutas versionadas y aliases compatibles. Validación final: 41 pruebas del API pasan con TinyDB temporales, Pylance sin errores y `git diff --check` limpio. No se retiraron rutas antiguas ni se alteraron datos locales intencionadamente.
 - Documentación del backend completada en `services/README.md` y `services/README.es.md`: requisitos Python 3.14/uv, setup con `uv sync`, copia/configuración de `.env`, variables usadas, ejecución, pruebas, conexión al backoffice y brecha/roadmap respecto a `docs/ARCHITECTURE_PROPOSAL.md`. `.env.example` incluye placeholders para variables del backend sin contener secretos reales.
 - Las pruebas específicas de API, proveedores y usuarios pasan (40 pruebas); revisiones de Pylance y `git diff --check` no reportaron errores.
