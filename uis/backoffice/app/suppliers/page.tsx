@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AuthGuard } from "@/lib/auth-guard";
+import { useAuth } from "@/lib/auth-context";
+import { apiFetch } from "@/lib/api-client";
 
 type Supplier = {
   id: number;
@@ -15,7 +18,13 @@ type Supplier = {
 const COUNTRIES = ["United States", "Spain"];
 const CATEGORIES = ["Fashion", "Electronics", "Cosmetics", "Home", "Other"];
 
-export default function SuppliersPage() {
+function SuppliersPageContent() {
+  const { user, logout } = useAuth();
+
+  const initials = user?.profile?.name
+    ? user.profile.name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2)
+    : user?.email?.slice(0, 2).toUpperCase() || "OP";
+
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -41,9 +50,7 @@ export default function SuppliersPage() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await fetch("/api/suppliers", { cache: "no-store" });
-      if (!response.ok) throw new Error(`Unable to load suppliers (HTTP ${response.status}).`);
-      const data: unknown = await response.json();
+      const data = await apiFetch<unknown>("/api/suppliers");
       if (!Array.isArray(data)) throw new Error("The supplier API returned an unexpected response.");
       setSuppliers(data as Supplier[]);
     } catch (caught) {
@@ -70,35 +77,10 @@ export default function SuppliersPage() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch("/api/suppliers", {
+      const created = await apiFetch<Supplier>("/api/suppliers", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-
-      if (!response.ok) {
-        let message = `The API rejected this supplier (HTTP ${response.status}).`;
-        try {
-          const body: unknown = await response.json();
-          if (typeof body === "object" && body !== null && "detail" in body) {
-            const detail = body.detail;
-            if (typeof detail === "string") {
-              message = detail;
-            } else if (Array.isArray(detail)) {
-              message = detail
-                .map((item) => typeof item === "object" && item !== null && "msg" in item
-                  ? String(item.msg)
-                  : String(item))
-                .join(" ");
-            }
-          }
-        } catch {
-          // Keep the HTTP status message when the API response is not JSON.
-        }
-        throw new Error(message);
-      }
-
-      const created: Supplier = await response.json();
       setSuppliers((current) => [...current, created]);
       setSelectedCategories([]);
       setRegistrationSuccess(`${created.name} was registered successfully.`);
@@ -125,35 +107,10 @@ export default function SuppliersPage() {
     setRateUpdateSuccessId(null);
 
     try {
-      const response = await fetch(`/api/suppliers/${supplierId}/rate`, {
+      const updated = await apiFetch<Supplier>(`/api/suppliers/${supplierId}/rate`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rate }),
       });
-
-      if (!response.ok) {
-        let message = `The API rejected this rate (HTTP ${response.status}).`;
-        try {
-          const body: unknown = await response.json();
-          if (typeof body === "object" && body !== null && "detail" in body) {
-            const detail = body.detail;
-            if (typeof detail === "string") {
-              message = detail;
-            } else if (Array.isArray(detail)) {
-              message = detail
-                .map((item) => typeof item === "object" && item !== null && "msg" in item
-                  ? String(item.msg)
-                  : String(item))
-                .join(" ");
-            }
-          }
-        } catch {
-          // Keep the HTTP status message when the API response is not JSON.
-        }
-        throw new Error(message);
-      }
-
-      const updated: Supplier = await response.json();
       setSuppliers((current) => current.map((supplier) =>
         supplier.id === supplierId ? updated : supplier,
       ));
@@ -177,35 +134,10 @@ export default function SuppliersPage() {
     setStatusUpdateSuccessId(null);
 
     try {
-      const response = await fetch(`/api/suppliers/${supplier.id}`, {
+      const updated = await apiFetch<Supplier>(`/api/suppliers/${supplier.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
       });
-
-      if (!response.ok) {
-        let message = `The API rejected the status change (HTTP ${response.status}).`;
-        try {
-          const body: unknown = await response.json();
-          if (typeof body === "object" && body !== null && "detail" in body) {
-            const detail = body.detail;
-            if (typeof detail === "string") {
-              message = detail;
-            } else if (Array.isArray(detail)) {
-              message = detail
-                .map((item) => typeof item === "object" && item !== null && "msg" in item
-                  ? String(item.msg)
-                  : String(item))
-                .join(" ");
-            }
-          }
-        } catch {
-          // Keep the HTTP status message when the API response is not JSON.
-        }
-        throw new Error(message);
-      }
-
-      const updated: Supplier = await response.json();
       setSuppliers((current) => current.map((item) =>
         item.id === supplier.id ? updated : item,
       ));
@@ -226,9 +158,7 @@ export default function SuppliersPage() {
     let cancelled = false;
     async function fetchInitialSuppliers() {
       try {
-        const response = await fetch("/api/suppliers", { cache: "no-store" });
-        if (!response.ok) throw new Error(`Unable to load suppliers (HTTP ${response.status}).`);
-        const data: unknown = await response.json();
+        const data = await apiFetch<unknown>("/api/suppliers");
         if (!Array.isArray(data)) throw new Error("The supplier API returned an unexpected response.");
         if (!cancelled) setSuppliers(data as Supplier[]);
       } catch (caught) {
@@ -257,6 +187,13 @@ export default function SuppliersPage() {
           <p className="text-xs uppercase tracking-widest text-white/40">Supplier network</p>
           <p className="mt-3 text-sm font-bold">{suppliers.length} listed suppliers</p>
           <p className="mt-2 text-xs leading-5 text-white/50">Supplier information from the TrackFlow operations API.</p>
+        </div>
+        <div className="mt-4 hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 lg:flex">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mint font-bold text-black" aria-label={`Signed in as ${user?.email}`}>{initials}</div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-white">{user?.email}</p>
+            <button type="button" onClick={logout} className="text-xs text-white/50 underline underline-offset-2 hover:text-red-300">Sign out</button>
+          </div>
         </div>
       </aside>
 
@@ -451,4 +388,8 @@ export default function SuppliersPage() {
       </main>
     </div>
   );
+}
+
+export default function SuppliersPage() {
+  return <AuthGuard><SuppliersPageContent /></AuthGuard>;
 }

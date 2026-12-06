@@ -11,16 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from tinydb import TinyDB
 
-from app.api.v1.incidents import router as incident_router
+from app.api.v1.router import router as v1_router
 from app.domains.incidents.application.service import IncidentService
-from app.api.v1.suppliers import router as supplier_router
 from app.domains.suppliers.application.service import SupplierService
 from app.domains.suppliers.adapters.tinydb import TinyDBSupplierRepository
-from app.api.v1.users import router as user_router
 from app.domains.users.application.service import UserService
 from app.domains.users.adapters.tinydb import TinyDBProfileRepository, TinyDBUserRepository
 from app.domains.users.domain.models import User, UserRole
-from app.api.v1.router import router as v1_router
 
 
 def _validation_error_response(
@@ -88,11 +85,8 @@ def create_app(
         """Report that the API process is responding."""
         return {"status": "ok"}
 
-    # Versioned routes are the preferred contract; unprefixed mounts preserve clients.
+    # All routes live under /api/v1; legacy mounts were removed.
     app.include_router(v1_router)
-    app.include_router(supplier_router)
-    app.include_router(user_router)
-    app.include_router(incident_router, prefix="/api")
 
     return app
 

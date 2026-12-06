@@ -46,7 +46,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         }
         if role is not None:
             payload["role"] = role
-        response = self.client.post("/users", json=payload)
+        response = self.client.post("/api/v1/users", json=payload)
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
@@ -56,7 +56,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         return {"Authorization": f"Bearer {create_access_token(user)}"}
 
     def test_create_user_defaults_to_user_and_does_not_return_password_hash(self) -> None:
-        response = self.client.post("/users", json={
+        response = self.client.post("/api/v1/users", json={
             "email": "new@example.com",
             "password": "correct-horse-battery",
             "name": "New User",
@@ -79,7 +79,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_create_user_rejects_unsupported_role(self) -> None:
         response = self.client.post(
-            "/users",
+            "/api/v1/users",
             json={
                 "email": "new@example.com",
                 "password": "correct-horse-battery",
@@ -92,8 +92,8 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
     def test_create_user_rejects_duplicate_email(self) -> None:
         payload = {"email": "new@example.com", "password": "correct-horse-battery"}
 
-        first_response = self.client.post("/users", json=payload)
-        duplicate_response = self.client.post("/users", json=payload)
+        first_response = self.client.post("/api/v1/users", json=payload)
+        duplicate_response = self.client.post("/api/v1/users", json=payload)
 
         self.assertEqual(first_response.status_code, 201)
         self.assertEqual(duplicate_response.status_code, 409)
@@ -107,17 +107,17 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         headers = self.authorization(user_id)
 
         update_response = self.client.put(
-            f"/users/{user_id}",
+            f"/api/v1/users/{user_id}",
             json={"password": "new-correct-password"},
             headers=headers,
         )
         updated_user = api_main.user_service.get_user_by_id(user_id)
         wrong_password_response = self.client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "new@example.com", "password": "correct-horse-battery"},
         )
         login_response = self.client.post(
-            "/auth/login",
+            "/api/v1/auth/login",
             json={"email": "new@example.com", "password": "new-correct-password"},
         )
 
@@ -132,20 +132,20 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_user_routes_require_authentication(self) -> None:
         created = self.register_user()
-        response = self.client.get(f"/users/{created['id']}")
+        response = self.client.get(f"/api/v1/users/{created['id']}")
         self.assertEqual(response.status_code, 401)
 
     def test_sensitive_user_and_profile_routes_require_authentication(self) -> None:
         created = self.register_user()
         user_id = str(created["id"])
         protected_requests = (
-            self.client.get("/users"),
-            self.client.get(f"/users/{user_id}"),
-            self.client.put(f"/users/{user_id}", json={"email": "changed@example.com"}),
-            self.client.delete(f"/users/{user_id}"),
-            self.client.get("/auth/me"),
-            self.client.get("/profiles/me"),
-            self.client.put("/profiles/me", json={"phone": "+1-555-0199"}),
+            self.client.get("/api/v1/users"),
+            self.client.get(f"/api/v1/users/{user_id}"),
+            self.client.put(f"/api/v1/users/{user_id}", json={"email": "changed@example.com"}),
+            self.client.delete(f"/api/v1/users/{user_id}"),
+            self.client.get("/api/v1/auth/me"),
+            self.client.get("/api/v1/profiles/me"),
+            self.client.put("/api/v1/profiles/me", json={"phone": "+1-555-0199"}),
         )
 
         for response in protected_requests:
@@ -157,8 +157,8 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         other = self.register_user("other@example.com")
         headers = self.authorization(str(owner["id"]))
 
-        own_response = self.client.get(f"/users/{owner['id']}", headers=headers)
-        other_response = self.client.get(f"/users/{other['id']}", headers=headers)
+        own_response = self.client.get(f"/api/v1/users/{owner['id']}", headers=headers)
+        other_response = self.client.get(f"/api/v1/users/{other['id']}", headers=headers)
 
         self.assertEqual(own_response.status_code, 200)
         self.assertEqual(other_response.status_code, 403)
@@ -172,9 +172,9 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         target = self.register_user("target@example.com")
         headers = self.authorization(str(admin["id"]))
 
-        list_response = self.client.get("/users", headers=headers)
+        list_response = self.client.get("/api/v1/users", headers=headers)
         update_response = self.client.put(
-            f"/users/{target['id']}", json={"role": "manager"}, headers=headers
+            f"/api/v1/users/{target['id']}", json={"role": "manager"}, headers=headers
         )
 
         self.assertEqual(list_response.status_code, 200)
@@ -186,17 +186,17 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         user = self.register_user("owner@example.com", name="Owner")
         headers = self.authorization(str(user["id"]))
         denied = self.client.put(
-            f"/users/{user['id']}", json={"role": "admin"}, headers=headers
+            f"/api/v1/users/{user['id']}", json={"role": "admin"}, headers=headers
         )
 
         self.assertEqual(denied.status_code, 403)
-        deleted = self.client.delete(f"/users/{user['id']}", headers=headers)
+        deleted = self.client.delete(f"/api/v1/users/{user['id']}", headers=headers)
         self.assertEqual(deleted.status_code, 204)
         self.assertIsNone(api_main.profile_repository.get_by_user_id(str(user["id"])))
 
     def test_returns_aggregates_without_personal_data(self) -> None:
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", CSV_HEADER + VALID_ROW, "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -211,10 +211,10 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_incident_routes_require_authentication(self) -> None:
         analyze_response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", CSV_HEADER + VALID_ROW, "text/csv")},
         )
-        export_response = self.client.get("/api/incidents/results/export")
+        export_response = self.client.get("/api/v1/incidents/results/export")
 
         self.assertEqual(analyze_response.status_code, 401)
         self.assertEqual(export_response.status_code, 401)
@@ -227,7 +227,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         self.assertIn("HTTPBearer", security_schemes)
         self.assertEqual(security_schemes["HTTPBearer"]["scheme"], "bearer")
 
-    def test_versioned_incident_routes_coexist_with_legacy_paths(self) -> None:
+    def test_incident_routes_work_under_v1_prefix(self) -> None:
         headers = self.authorization(str(self.register_user()["id"]))
         versioned_response = self.client.post(
             "/api/v1/incidents/analyze",
@@ -237,13 +237,13 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
         self.assertEqual(versioned_response.status_code, 200, versioned_response.text)
         legacy_export = self.client.get(
-            "/api/incidents/results/export", headers=headers
+            "/api/v1/incidents/results/export", headers=headers
         )
         self.assertEqual(legacy_export.status_code, 200, legacy_export.text)
         self.assertIn("total_records,1", legacy_export.text)
 
         legacy_response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", CSV_HEADER + VALID_ROW, "text/csv")},
             headers=headers,
         )
@@ -255,7 +255,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_allows_backoffice_origin_for_browser_api_requests(self) -> None:
         response = self.client.options(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             headers={
                 "Origin": "http://localhost:3000",
                 "Access-Control-Request-Method": "POST",
@@ -271,7 +271,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
             "customer@example.com", "private@example.com"
         )
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", CSV_HEADER + invalid_row, "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -284,7 +284,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_rejects_missing_required_columns(self) -> None:
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", "incident_id,date\n", "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -294,7 +294,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_rejects_empty_csv_with_descriptive_message(self) -> None:
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("empty.csv", "", "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -304,7 +304,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_rejects_header_only_csv_with_descriptive_message(self) -> None:
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", CSV_HEADER, "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -315,7 +315,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
     def test_rejects_malformed_csv_quoting_with_descriptive_message(self) -> None:
         malformed_csv = CSV_HEADER + 'TRF-000001,2026-10-01,US,B2B,TRACK123,UPS,LOST_PARCEL,"unfinished,CLOSED,customer@example.com,4\n'
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", malformed_csv, "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -325,7 +325,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_rejects_non_utf8_csv_with_descriptive_message(self) -> None:
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", b"\xff\xfe\x00", "text/csv")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -335,7 +335,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_rejects_non_csv_content_type(self) -> None:
         response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.txt", "some text", "text/plain")},
             headers=self.authorization(str(self.register_user()["id"])),
         )
@@ -345,7 +345,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
 
     def test_export_returns_404_until_analysis_exists(self) -> None:
         response = self.client.get(
-            "/api/incidents/results/export",
+            "/api/v1/incidents/results/export",
             headers=self.authorization(str(self.register_user()["id"])),
         )
 
@@ -354,14 +354,14 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
     def test_export_downloads_last_analysis_as_csv_without_personal_data(self) -> None:
         headers = self.authorization(str(self.register_user()["id"]))
         analysis_response = self.client.post(
-            "/api/incidents/analyze",
+            "/api/v1/incidents/analyze",
             files={"file": ("incidents.csv", CSV_HEADER + VALID_ROW, "text/csv")},
             headers=headers,
         )
         self.assertEqual(analysis_response.status_code, 200)
 
         response = self.client.get(
-            "/api/incidents/results/export",
+            "/api/v1/incidents/results/export",
             headers=headers,
         )
 
