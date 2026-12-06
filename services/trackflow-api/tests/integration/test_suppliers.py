@@ -59,7 +59,7 @@ class SupplierEndpointTests(unittest.TestCase):
         }
 
     def test_create_supplier_returns_tinydb_assigned_id(self) -> None:
-        response = self.client.post("/suppliers", json=self.valid_supplier())
+        response = self.client.post("/api/v1/suppliers", json=self.valid_supplier())
 
         self.assertEqual(response.status_code, 201, response.text)
         created = response.json()
@@ -71,12 +71,12 @@ class SupplierEndpointTests(unittest.TestCase):
     def test_supplier_routes_reject_requests_without_authentication(self) -> None:
         anonymous_client = TestClient(api_main.app)
         responses = (
-            anonymous_client.post("/suppliers", json=self.valid_supplier()),
-            anonymous_client.get("/suppliers"),
-            anonymous_client.get("/suppliers/1"),
-            anonymous_client.patch("/suppliers/1/rate", json={"rate": 3.0}),
-            anonymous_client.patch("/suppliers/1", json={"status": "suspended"}),
-            anonymous_client.delete("/suppliers/1"),
+            anonymous_client.post("/api/v1/suppliers", json=self.valid_supplier()),
+            anonymous_client.get("/api/v1/suppliers"),
+            anonymous_client.get("/api/v1/suppliers/1"),
+            anonymous_client.patch("/api/v1/suppliers/1/rate", json={"rate": 3.0}),
+            anonymous_client.patch("/api/v1/suppliers/1", json={"status": "suspended"}),
+            anonymous_client.delete("/api/v1/suppliers/1"),
         )
 
         for response in responses:
@@ -94,15 +94,15 @@ class SupplierEndpointTests(unittest.TestCase):
 
         for payload in invalid_payloads:
             with self.subTest(payload=payload):
-                response = self.client.post("/suppliers", json=payload)
+                response = self.client.post("/api/v1/suppliers", json=payload)
                 self.assertEqual(response.status_code, 422, response.text)
 
         self.assertEqual(len(self.table), 0)
 
     def test_list_suppliers_returns_all_when_no_filters_are_provided(self) -> None:
-        self.client.post("/suppliers", json=self.valid_supplier())
+        self.client.post("/api/v1/suppliers", json=self.valid_supplier())
         self.client.post(
-            "/suppliers",
+            "/api/v1/suppliers",
             json={
                 **self.valid_supplier(),
                 "name": "Iberian Electronics",
@@ -111,16 +111,16 @@ class SupplierEndpointTests(unittest.TestCase):
             },
         )
 
-        response = self.client.get("/suppliers")
+        response = self.client.get("/api/v1/suppliers")
 
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(len(response.json()), 2)
         self.assertEqual([supplier["id"] for supplier in response.json()], [1, 2])
 
     def test_list_suppliers_filters_by_country_and_product_category(self) -> None:
-        self.client.post("/suppliers", json=self.valid_supplier())
+        self.client.post("/api/v1/suppliers", json=self.valid_supplier())
         self.client.post(
-            "/suppliers",
+            "/api/v1/suppliers",
             json={
                 **self.valid_supplier(),
                 "name": "Iberian Electronics",
@@ -129,7 +129,7 @@ class SupplierEndpointTests(unittest.TestCase):
             },
         )
         self.client.post(
-            "/suppliers",
+            "/api/v1/suppliers",
             json={
                 **self.valid_supplier(),
                 "name": "US Cosmetics",
@@ -137,16 +137,16 @@ class SupplierEndpointTests(unittest.TestCase):
             },
         )
 
-        spain = self.client.get("/suppliers", params={"country": "Spain"})
+        spain = self.client.get("/api/v1/suppliers", params={"country": "Spain"})
         fashion = self.client.get(
-            "/suppliers", params={"product_category": "Fashion"}
+            "/api/v1/suppliers", params={"product_category": "Fashion"}
         )
         matching_both = self.client.get(
-            "/suppliers",
+            "/api/v1/suppliers",
             params={"country": "Spain", "product_category": "Electronics"},
         )
         mismatched_both = self.client.get(
-            "/suppliers",
+            "/api/v1/suppliers",
             params={"country": "Spain", "product_category": "Fashion"},
         )
 
@@ -156,34 +156,34 @@ class SupplierEndpointTests(unittest.TestCase):
         self.assertEqual(mismatched_both.json(), [])
 
     def test_list_suppliers_rejects_invalid_filter_values(self) -> None:
-        invalid_country = self.client.get("/suppliers", params={"country": "Canada"})
+        invalid_country = self.client.get("/api/v1/suppliers", params={"country": "Canada"})
         invalid_category = self.client.get(
-            "/suppliers", params={"product_category": "Food"}
+            "/api/v1/suppliers", params={"product_category": "Food"}
         )
 
         self.assertEqual(invalid_country.status_code, 422)
         self.assertEqual(invalid_category.status_code, 422)
 
     def test_get_supplier_returns_supplier_by_tinydb_id(self) -> None:
-        created = self.client.post("/suppliers", json=self.valid_supplier()).json()
+        created = self.client.post("/api/v1/suppliers", json=self.valid_supplier()).json()
 
-        response = self.client.get(f"/suppliers/{created['id']}")
+        response = self.client.get(f"/api/v1/suppliers/{created['id']}")
 
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json(), created)
 
     def test_get_supplier_returns_404_when_id_does_not_exist(self) -> None:
-        response = self.client.get("/suppliers/999")
+        response = self.client.get("/api/v1/suppliers/999")
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["detail"], "Supplier not found.")
 
     def test_patch_supplier_rate_updates_rate_and_timestamp(self) -> None:
-        created = self.client.post("/suppliers", json=self.valid_supplier()).json()
+        created = self.client.post("/api/v1/suppliers", json=self.valid_supplier()).json()
         original_timestamp = created["updated_at"]
 
         response = self.client.patch(
-            f"/suppliers/{created['id']}/rate", json={"rate": 4.25}
+            f"/api/v1/suppliers/{created['id']}/rate", json={"rate": 4.25}
         )
 
         self.assertEqual(response.status_code, 200, response.text)
@@ -197,29 +197,29 @@ class SupplierEndpointTests(unittest.TestCase):
         self.assertEqual(stored["updated_at"], updated["updated_at"])
 
     def test_patch_supplier_rate_rejects_non_positive_rate_without_changes(self) -> None:
-        created = self.client.post("/suppliers", json=self.valid_supplier()).json()
+        created = self.client.post("/api/v1/suppliers", json=self.valid_supplier()).json()
         before = dict(self.table.get(doc_id=created["id"]))
 
         for rate in (0, -1):
             with self.subTest(rate=rate):
                 response = self.client.patch(
-                    f"/suppliers/{created['id']}/rate", json={"rate": rate}
+                    f"/api/v1/suppliers/{created['id']}/rate", json={"rate": rate}
                 )
                 self.assertEqual(response.status_code, 422, response.text)
                 self.assertEqual(dict(self.table.get(doc_id=created["id"])), before)
 
     def test_patch_supplier_rate_returns_404_for_unknown_supplier(self) -> None:
-        response = self.client.patch("/suppliers/999/rate", json={"rate": 3.0})
+        response = self.client.patch("/api/v1/suppliers/999/rate", json={"rate": 3.0})
 
         self.assertEqual(response.status_code, 404)
 
     def test_patch_supplier_status_accepts_each_enum_value(self) -> None:
-        created = self.client.post("/suppliers", json=self.valid_supplier()).json()
+        created = self.client.post("/api/v1/suppliers", json=self.valid_supplier()).json()
 
         for status in ("suspended", "active"):
             with self.subTest(status=status):
                 response = self.client.patch(
-                    f"/suppliers/{created['id']}", json={"status": status}
+                    f"/api/v1/suppliers/{created['id']}", json={"status": status}
                 )
                 self.assertEqual(response.status_code, 200, response.text)
                 self.assertEqual(response.json()["status"], status)
@@ -227,34 +227,34 @@ class SupplierEndpointTests(unittest.TestCase):
                 self.assertEqual(stored["status"], status)
 
     def test_patch_supplier_status_rejects_unsupported_values(self) -> None:
-        created = self.client.post("/suppliers", json=self.valid_supplier()).json()
+        created = self.client.post("/api/v1/suppliers", json=self.valid_supplier()).json()
         before = dict(self.table.get(doc_id=created["id"]))
 
         for status in ("pending", "ACTIVE", ""):
             with self.subTest(status=status):
                 response = self.client.patch(
-                    f"/suppliers/{created['id']}", json={"status": status}
+                    f"/api/v1/suppliers/{created['id']}", json={"status": status}
                 )
                 self.assertEqual(response.status_code, 422, response.text)
                 self.assertEqual(dict(self.table.get(doc_id=created["id"])), before)
 
     def test_patch_supplier_status_returns_404_for_unknown_supplier(self) -> None:
-        response = self.client.patch("/suppliers/999", json={"status": "suspended"})
+        response = self.client.patch("/api/v1/suppliers/999", json={"status": "suspended"})
 
         self.assertEqual(response.status_code, 404)
 
     def test_delete_supplier_removes_record_and_returns_no_content(self) -> None:
-        created = self.client.post("/suppliers", json=self.valid_supplier()).json()
+        created = self.client.post("/api/v1/suppliers", json=self.valid_supplier()).json()
 
-        response = self.client.delete(f"/suppliers/{created['id']}")
+        response = self.client.delete(f"/api/v1/suppliers/{created['id']}")
 
         self.assertEqual(response.status_code, 204)
         self.assertEqual(response.content, b"")
         self.assertIsNone(self.table.get(doc_id=created["id"]))
-        self.assertEqual(self.client.get("/suppliers").json(), [])
+        self.assertEqual(self.client.get("/api/v1/suppliers").json(), [])
 
     def test_delete_supplier_returns_404_when_id_does_not_exist(self) -> None:
-        response = self.client.delete("/suppliers/999")
+        response = self.client.delete("/api/v1/suppliers/999")
 
         self.assertEqual(response.status_code, 404)
         self.assertEqual(response.json()["detail"], "Supplier not found.")
