@@ -2,6 +2,8 @@
 
 A **prototype FastAPI API** currently lives in `services/api/main.py`. It includes user authentication, profiles, suppliers, and CSV incident analysis/export. It is not yet the operational central API described by the architecture proposal.
 
+The shared Python package used by the backend lives in `services/trackflow/` (incident analysis and local seed command). Its imports and project entry points are configured in the root `pyproject.toml`.
+
 ## Requirements
 
 - Python **3.14**, specified by `.python-version` and required by `pyproject.toml`.
@@ -59,6 +61,8 @@ Run backend tests with:
 ```bash
 uv run python -m unittest services.api.test_main services.api.test_suppliers services.api.test_users
 ```
+
+Seed the local inventory database with the initial SKUs using `uv run seed`. The incident CSV helper remains in `scripts/analyze.py` and can be run from the repository root with `uv run python scripts/analyze.py <csv-file>`.
 
 ## API routes and compatibility
 

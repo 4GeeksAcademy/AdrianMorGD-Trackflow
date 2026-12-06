@@ -2,6 +2,8 @@
 
 Actualmente existe una **API FastAPI de prototipo** en `services/api/main.py`. Incluye autenticación de usuarios, gestión de perfiles y proveedores, y análisis/exportación de CSV de incidencias. No es todavía la API central de operaciones descrita en la propuesta de arquitectura.
 
+El paquete Python compartido que utiliza el backend está en `services/trackflow/` (análisis de incidencias y comando local para cargar datos semilla). Sus imports y entry points están configurados en el `pyproject.toml` de la raíz.
+
 ## Requisitos
 
 - Python **3.14**, indicado en `.python-version` y requerido por `pyproject.toml`.
@@ -59,6 +61,8 @@ Para ejecutar las pruebas del backend:
 ```bash
 uv run python -m unittest services.api.test_main services.api.test_suppliers services.api.test_users
 ```
+
+Carga los SKUs iniciales en la base de datos local de inventario con `uv run seed`. El helper para analizar CSV de incidencias sigue en `scripts/analyze.py` y se ejecuta desde la raíz con `uv run python scripts/analyze.py <archivo-csv>`.
 
 ## Rutas de la API y compatibilidad
 

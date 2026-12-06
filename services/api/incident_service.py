@@ -2,7 +2,7 @@
 
 from collections import Counter
 
-from adrianmorgd_trackflow.incidents.analyzer import (
+from services.trackflow.incidents.analyzer import (
     CATEGORIES,
     INVALID_LABELS,
     STATUSES,

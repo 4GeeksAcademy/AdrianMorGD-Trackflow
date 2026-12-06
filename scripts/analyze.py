@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
-from adrianmorgd_trackflow.incidents.analyzer import (
+from services.trackflow.incidents.analyzer import (
     analyze,
     export_summary,
     print_summary,

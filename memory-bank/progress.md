@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-11-19
 
+## Ajuste de estructura en curso — 2026-12-04
+
+- Movido el paquete Python `src/adrianmorgd_trackflow/` a `services/trackflow/`, manteniendo ahí el análisis de incidencias y el comando seed para alinear el código backend con la estructura del monorepo.
+- Actualizados los imports del API y del script de análisis, así como los entry points y configuración del backend de build en `pyproject.toml`.
+- Añadidas reglas de Git para ignorar `__pycache__/` y `*.py[cod]`; los bytecode previamente versionados se retiraron del índice sin borrar sus copias locales.
+- La ejecución de pruebas, revisión del diff y `git diff --check` quedan pendientes.
+
 ## Estado general
 
 El proyecto está en una fase inicial de definición y prototipado. El repositorio conserva la estructura base del proyecto transversal de AI Engineering y ya incluye una primera UI de seguimiento de talento junto con modelos TypeScript de dominio logístico. La plataforma completa de TrackFlow todavía no está implementada.
