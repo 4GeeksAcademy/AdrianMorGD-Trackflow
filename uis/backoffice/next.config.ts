@@ -7,6 +7,14 @@ const nextConfig: NextConfig = {
 
     return [
       {
+        source: "/api/auth/:path*",
+        destination: `${apiOrigin.replace(/\/$/, "")}/api/v1/auth/:path*`,
+      },
+      {
+        source: "/api/users/:path*",
+        destination: `${apiOrigin.replace(/\/$/, "")}/api/v1/users/:path*`,
+      },
+      {
         source: "/api/suppliers/:path*",
         destination: `${apiOrigin.replace(/\/$/, "")}/api/v1/suppliers/:path*`,
       },

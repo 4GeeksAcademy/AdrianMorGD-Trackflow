@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { ChangeEvent, DragEvent, useRef, useState } from "react";
+import { AuthGuard } from "@/lib/auth-guard";
+import { useAuth } from "@/lib/auth-context";
+import { apiFetch } from "@/lib/api-client";
 
 type Breakdown = Record<string, { count: number; percentage?: number }>;
 type AnalysisReport = {
@@ -22,17 +25,6 @@ type AnalysisReport = {
 
 const API_BASE_URL = "";
 const EMPTY_FILE_MESSAGE = "Choose a CSV file to analyze.";
-
-function getErrorMessage(body: unknown, fallback: string): string {
-  if (typeof body === "object" && body !== null && "detail" in body) {
-    const detail = body.detail;
-    if (typeof detail === "string") return detail;
-    if (typeof detail === "object" && detail !== null && "message" in detail && typeof detail.message === "string") {
-      return detail.message;
-    }
-  }
-  return fallback;
-}
 
 function MetricCard({ label, value, detail, accent = "text-navy" }: { label: string; value: string | number; detail: string; accent?: string }) {
   return (
@@ -70,7 +62,13 @@ function BreakdownList({ title, values, emptyLabel }: { title: string; values: B
   );
 }
 
-export default function IncidentsPage() {
+function IncidentsPageContent() {
+  const { user, logout } = useAuth();
+
+  const initials = user?.profile?.name
+    ? user.profile.name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2)
+    : user?.email?.slice(0, 2).toUpperCase() || "OP";
+
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<AnalysisReport | null>(null);
@@ -112,10 +110,8 @@ export default function IncidentsPage() {
     const formData = new FormData();
     formData.append("file", file);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/incidents/analyze`, { method: "POST", body: formData });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(getErrorMessage(body, `The API returned HTTP ${response.status}.`));
-      setReport(body as AnalysisReport);
+      const body = await apiFetch<AnalysisReport>(`${API_BASE_URL}/api/incidents/analyze`, { method: "POST", body: formData });
+      setReport(body);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to connect to the analysis API.");
     } finally {
@@ -142,6 +138,13 @@ export default function IncidentsPage() {
           <p className="mt-3 text-sm font-bold">Customer emails are never shown</p>
           <p className="mt-2 text-xs leading-5 text-white/50">Only aggregate analysis metrics are returned or exported.</p>
         </div>
+        <div className="mt-4 hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 lg:flex">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-mint font-bold text-black" aria-label={`Signed in as ${user?.email}`}>{initials}</div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-white">{user?.email}</p>
+            <button type="button" onClick={logout} className="text-xs text-white/50 underline underline-offset-2 hover:text-red-300">Sign out</button>
+          </div>
+        </div>
       </aside>
 
       <main className="min-w-0 flex-1 p-5 sm:p-8 lg:p-12">
@@ -152,9 +155,27 @@ export default function IncidentsPage() {
             <p className="mt-3 max-w-2xl text-slate-500">Upload an incidents CSV to review quality, categories, status, and customer satisfaction.</p>
           </div>
           {report && (
-            <a href={`${API_BASE_URL}/api/incidents/results/export`} className="focus-ring inline-flex items-center justify-center rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-700">
+            <button type="button" onClick={async () => {
+              try {
+                const { getStoredToken } = await import("@/lib/api-client");
+                const token = getStoredToken();
+                const res = await fetch(`${API_BASE_URL}/api/incidents/results/export`, {
+                  headers: token ? { Authorization: `Bearer ${token}` } : {},
+                });
+                if (!res.ok) throw new Error("Download failed");
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "incidents-report.csv";
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch {
+                setError("Unable to download the results file.");
+              }
+            }} className="focus-ring inline-flex items-center justify-center rounded-xl bg-navy px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-700">
               Download results CSV <span aria-hidden="true" className="ml-2">↓</span>
-            </a>
+            </button>
           )}
         </header>
 
@@ -228,4 +249,8 @@ export default function IncidentsPage() {
       </main>
     </div>
   );
+}
+
+export default function IncidentsPage() {
+  return <AuthGuard><IncidentsPageContent /></AuthGuard>;
 }
