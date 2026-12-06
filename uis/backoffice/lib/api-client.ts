@@ -49,6 +49,7 @@ export async function apiFetch<T = unknown>(
   options: RequestInit = {},
 ): Promise<T> {
   const token = getStoredToken();
+  const hadToken = !!token;
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string> | undefined),
   };
@@ -71,6 +72,16 @@ export async function apiFetch<T = unknown>(
     // If the server returned 401 our token is no longer valid
     if (response.status === 401) {
       removeToken();
+      // Redirect to login when a protected API rejects the token,
+      // but skip when already on /login or /register (e.g. bad credentials).
+      if (
+        hadToken &&
+        typeof window !== "undefined" &&
+        !window.location.pathname.startsWith("/login") &&
+        !window.location.pathname.startsWith("/register")
+      ) {
+        window.location.href = "/login";
+      }
     }
 
     let detail = `HTTP ${response.status}`;
