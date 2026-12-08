@@ -2,6 +2,13 @@
 
 **Última actualización:** 2026-11-19
 
+## Recuperación de contraseña — 2026-12-08
+
+- Añadidas en `uis/backoffice` las rutas `/forgot-password` y `/reset-password`, con enlace desde login, solicitud genérica para evitar enumeración, validación de contraseña y tratamiento de tokens ausentes/expirados/reutilizados.
+- El API ya genera enlaces hacia `FRONTEND_URL` (por defecto `http://localhost:3000`) y registra errores de entrega sin revelar si una cuenta existe. El remitente por defecto es `TrackFlow <onboarding@resend.dev>`; el `.env` local protegido puede sobrescribirlo y debe configurarse con un remitente autorizado en Resend. No se guardó ningún cambio en `.env`.
+- Validación: `npm run build` de Backoffice completa y publica las dos rutas; `npm run lint` completa con cero errores y tres avisos preexistentes de `window.location.href`; 43 pruebas de integración del API pasan (30 subtests).
+- Pendiente de validar un envío de recuperación real desde el API y el recorrido completo de clic/actualización con una cuenta activa. La aceptación del envío aislado desde el remitente de prueba no sustituye esta validación end-to-end.
+
 ## Reorganización del backend — 2026-12-04
 
 - Reorganizado el backend FastAPI existente en `services/trackflow-api/app/` siguiendo la estructura de `docs/ARCHITECTURE_PROPOSAL.md`: routers/dependencias HTTP, capas hexagonales de usuarios y proveedores, servicio de análisis de incidencias, seguridad compartida y pruebas de integración. Se conservaron rutas versionadas, aliases legacy y comportamiento; no se añadieron dominios futuros no implementados. Validación posterior: 43 pruebas de API pasan.

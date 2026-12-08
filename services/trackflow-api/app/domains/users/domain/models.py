@@ -108,3 +108,29 @@ class UserLogin(BaseModel):
 
     email: str
     password: str
+
+
+class ForgotPasswordRequest(BaseModel):
+    """Email submitted for password reset."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: str
+
+
+class ResetPasswordRequest(BaseModel):
+    """Reset token and new password."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str
+    new_password: str = Field(min_length=8)
+
+
+class ChangePasswordRequest(BaseModel):
+    """Current password and new password for an authenticated change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: str
+    new_password: str = Field(min_length=8)

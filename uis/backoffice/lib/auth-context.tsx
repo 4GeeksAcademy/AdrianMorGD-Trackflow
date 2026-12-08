@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // On mount, try to restore the session from localStorage
   useEffect(() => {
-    fetchCurrentUser();
+    void Promise.resolve().then(fetchCurrentUser);
   }, [fetchCurrentUser]);
 
   const login = useCallback(
