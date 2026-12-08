@@ -12,7 +12,11 @@ RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 RESEND_FROM_ADDRESS = os.getenv(
   "RESEND_FROM_ADDRESS", "TrackFlow <onboarding@resend.dev>"
 )
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
+FRONTEND_URL = (
+  os.getenv("FRONTEND_URL")
+  or os.getenv("NEXT_PUBLIC_APP_URL")
+  or "http://localhost:3000"
+)
 
 
 def send_password_reset_email(email_to: str, reset_token: str) -> None:
