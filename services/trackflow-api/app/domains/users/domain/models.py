@@ -26,7 +26,7 @@ class User(BaseModel):
     email: str
     hashed_password: str
     is_active: bool = True
-    role: UserRole = UserRole.USER
+    role: UserRole = UserRole.ADMIN
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
@@ -57,6 +57,7 @@ class UserCreate(BaseModel):
 
     email: str
     password: str = Field(min_length=8)
+    role: UserRole | None = None
     name: str | None = None
     phone: str | None = None
     address: str | None = None

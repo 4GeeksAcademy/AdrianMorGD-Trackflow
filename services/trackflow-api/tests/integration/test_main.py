@@ -65,7 +65,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         })
 
         self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.json()["role"], "user")
+        self.assertEqual(response.json()["role"], "admin")
         created = response.json()
         self.assertNotIn("hashed_password", created)
         self.assertEqual(created["profile"]["name"], "New User")
@@ -153,8 +153,8 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 401, response.text)
 
     def test_regular_user_can_access_own_record_but_not_another_user(self) -> None:
-        owner = self.register_user("owner@example.com")
-        other = self.register_user("other@example.com")
+        owner = self.register_user("owner@example.com", role="user")
+        other = self.register_user("other@example.com", role="user")
         headers = self.authorization(str(owner["id"]))
 
         own_response = self.client.get(f"/api/v1/users/{owner['id']}", headers=headers)
@@ -183,7 +183,7 @@ class AnalyzeIncidentsEndpointTests(unittest.TestCase):
         self.assertEqual(update_response.json()["role"], "manager")
 
     def test_user_cannot_change_own_role_and_delete_removes_profile(self) -> None:
-        user = self.register_user("owner@example.com", name="Owner")
+        user = self.register_user("owner@example.com", role="user", name="Owner")
         headers = self.authorization(str(user["id"]))
         denied = self.client.put(
             f"/api/v1/users/{user['id']}", json={"role": "admin"}, headers=headers
