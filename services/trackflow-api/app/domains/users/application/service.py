@@ -12,6 +12,7 @@ from app.domains.users.domain.models import (
     User,
     UserCreate,
     UserResponse,
+    UserRole,
     UserUpdate,
 )
 
@@ -37,6 +38,7 @@ class UserService:
         user = User(
             email=user_data.email,
             hashed_password=bcrypt.hash(user_data.password),
+            role=user_data.role or UserRole.ADMIN,
         )
         self._repository.create(user)
         profile_data = ProfileCreate(

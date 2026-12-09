@@ -18,6 +18,7 @@ from app.domains.suppliers.adapters.tinydb import TinyDBSupplierRepository
 from app.domains.users.application.service import UserService
 from app.domains.users.adapters.tinydb import TinyDBProfileRepository, TinyDBUserRepository
 from app.domains.users.domain.models import User, UserRole
+from app.shared.security.used_token_store import UsedTokenStore
 
 
 def _validation_error_response(
@@ -64,6 +65,7 @@ def create_app(
         TinyDBSupplierRepository(suppliers_database.table("suppliers"))
     )
     app.state.incident_service = incident_service or IncidentService()
+    app.state.used_token_store = UsedTokenStore(users_database)
 
     configured_origins = cors_origins
     if configured_origins is None:

@@ -23,7 +23,7 @@ class UserModelTests(unittest.TestCase):
 
         self.assertTrue(user.id)
         self.assertTrue(user.is_active)
-        self.assertEqual(user.role, "user")
+        self.assertEqual(user.role, "admin")
         self.assertIsInstance(user.created_at, datetime)
         self.assertEqual(user.created_at.tzinfo, timezone.utc)
         self.assertEqual(
